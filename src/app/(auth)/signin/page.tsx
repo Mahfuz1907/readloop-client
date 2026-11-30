@@ -5,11 +5,14 @@ import { BookOpen, Eye, EyeOff, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast, Toaster } from "sonner";
 import { type FormEvent, useState } from "react";
+import { signIn } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -21,9 +24,25 @@ export default function SignInPage() {
 
     console.log("Sign in data:", signInData);
 
-    toast.success("Sign in data submitted", {
-      description: `Check the console for ${signInData.email}'s details.`,
+    const { data, error } = await signIn.email({
+      email: signInData.email,
+      password: signInData.password,
+      rememberMe: signInData.remember,
     });
+
+    const role = data?.user?.role;
+    const redirectRole = role === "admin" ? "admin" : "shop";
+
+    if (data) {
+      toast.success("Sign in successfull", {
+        description: `User ${signInData.email} signed in.`,
+      });
+      router.push(`/${redirectRole}`);
+    } else if (error) {
+      toast.error("Sign in failed", {
+        description: `User sign in failed.`,
+      });
+    }
   }
 
   return (

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, LogIn } from "lucide-react";
 import { useEffect, useState } from "react";
+import { GetSessionFromClient } from "@/lib/GetSession/GetSessionFromClient";
 
 type HomePageProps = {
-  /** Allows the parent app to supply auth state when it becomes available. */
   isAuthenticated?: boolean;
 };
 
@@ -27,8 +27,16 @@ function hasStoredSession() {
   }
 }
 
+const GetAuthentication = () => {
+  const session = GetSessionFromClient();
+  const user = session?.user;
+  if (user) return true;
+  return false;
+};
+
 const HomePage = ({ isAuthenticated = false }: HomePageProps) => {
   const [hasSession, setHasSession] = useState(false);
+  isAuthenticated = GetAuthentication();
 
   useEffect(() => {
     const syncSession = () => setHasSession(hasStoredSession());

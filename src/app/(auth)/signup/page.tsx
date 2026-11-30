@@ -8,13 +8,12 @@ import { toast, Toaster } from "sonner";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { signUp } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 const signUpSchema = z
   .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(4, "Name must be at least 4 characters."),
+    fullName: z.string().trim().min(4, "Name must be at least 4 characters."),
     email: z.email("Enter a valid email address."),
     password: z.string().min(4, "Password must be at least 4 characters."),
     confirmPassword: z
@@ -52,6 +51,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const router = useRouter();
 
   const {
     register,
@@ -62,12 +62,29 @@ export default function SignUpPage() {
     mode: "onSubmit",
   });
 
-  function onSubmit(data: SignUpValues) {
-    console.log("Sign up data:", data);
+  async function onSubmit(userData: SignUpValues) {
+    console.log("Sign up data:", userData);
 
-    toast.success("Sign up data submitted", {
-      description: `Check the console for ${data.email}'s details.`,
+    const { data, error } = await signUp.email({
+      name: userData.fullName,
+      email: userData.email,
+      password: userData.password,
+      role: "reader",
     });
+
+    const role = data?.user?.role;
+    const redirectRole = role === "admin" ? "admin" : "shop";
+
+    if (data) {
+      toast.success("User Created Successfully", {
+        description: `User Email: ${userData.email}`,
+      });
+      router.push(`/${redirectRole}`);
+    } else if (error) {
+      toast.error("User Creation Failed", {
+        description: "Try Again",
+      });
+    }
   }
 
   return (
@@ -125,8 +142,8 @@ export default function SignUpPage() {
               Your next great read starts here.
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-emerald-50/80">
-              Create an account to browse the bookstore, save favorites, and
-              buy books directly.
+              Create an account to browse the bookstore, save favorites, and buy
+              books directly.
             </p>
           </div>
 
@@ -281,9 +298,14 @@ export default function SignUpPage() {
                     placeholder="Confirm your password"
                     aria-invalid={Boolean(errors.confirmPassword)}
                     aria-describedby={
-                      errors.confirmPassword ? "confirmPassword-error" : undefined
+                      errors.confirmPassword
+                        ? "confirmPassword-error"
+                        : undefined
                     }
-                    className={fieldClass(Boolean(errors.confirmPassword), true)}
+                    className={fieldClass(
+                      Boolean(errors.confirmPassword),
+                      true,
+                    )}
                   />
                   <button
                     type="button"
